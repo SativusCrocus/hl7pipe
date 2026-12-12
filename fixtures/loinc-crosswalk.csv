@@ -1,0 +1,7 @@
+local_code,loinc_code,display,ucum_unit
+RAD_DOSE_DLP,72230-6,CT Dose Length Product Total,mGy.cm
+RAD_IMPRESSION,19005-8,Radiology Imaging study Impression,
+RAD_PDF_REPORT,18748-4,Diagnostic imaging study,
+RAD_FINDING_CODE,18782-3,Radiology Study observation Narrative,
+LAB_CREAT,2160-0,Creatinine [Mass/volume] in Serum or Plasma,mg/dL
+LAB_EGFR,62238-1,Glomerular filtration rate/1.73 sq M.predicted,mL/min/{1.73_m2}

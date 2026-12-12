@@ -1,0 +1,56 @@
+<channel version="4.5.2">
+  <id>a1b2c3d4-e5f6-4789-a012-3456789abcde</id>
+  <nextMetaDataId>3</nextMetaDataId>
+  <name>Midtown RIS ORU-ORM to FHIR R4</name>
+  <description>Legacy Mirth Connect v4.5.2 MLLP listener forwarding ORU^R01 and ORM^O01 to FHIR R4 and PAS</description>
+  <revision>14</revision>
+  <sourceConnector version="4.5.2">
+    <metaDataId>0</metaDataId>
+    <name>sourceConnector</name>
+    <properties class="com.mirth.connect.connectors.tcp.TcpReceiverProperties" version="4.5.2">
+      <listenerConnectorProperties version="4.5.2">
+        <host>0.0.0.0</host>
+        <port>6661</port>
+      </listenerConnectorProperties>
+      <transmissionModeProperties class="com.mirth.connect.plugins.mllpmode.MLLPModeProperties">
+        <pluginPointName>MLLP</pluginPointName>
+        <startOfMessageBytes>0B</startOfMessageBytes>
+        <endOfMessageBytes>1C0D</endOfMessageBytes>
+      </transmissionModeProperties>
+    </properties>
+    <filter version="4.5.2">
+      <elements>
+        <com.mirth.connect.plugins.rulebuilder.RuleBuilderRule version="4.5.2">
+          <name>Accept ORU^R01, ORM^O01, and ADT^A40</name>
+          <sequenceNumber>0</sequenceNumber>
+          <enabled>true</enabled>
+          <field>msg['MSH']['MSH.9']</field>
+          <condition>CONTAINS</condition>
+          <values>
+            <string>ORU^R01</string>
+            <string>ORM^O01</string>
+            <string>ADT^A40</string>
+          </values>
+        </com.mirth.connect.plugins.rulebuilder.RuleBuilderRule>
+      </elements>
+    </filter>
+  </sourceConnector>
+  <destinationConnectors>
+    <connector version="4.5.2">
+      <metaDataId>1</metaDataId>
+      <name>US Core 6.1.0 FHIR R4</name>
+      <properties class="com.mirth.connect.connectors.http.HttpDispatcherProperties" version="4.5.2">
+        <host>https://fhir.midtown-imaging.example/r4</host>
+        <method>post</method>
+      </properties>
+    </connector>
+    <connector version="4.5.2">
+      <metaDataId>2</metaDataId>
+      <name>Da Vinci PAS Submit</name>
+      <properties class="com.mirth.connect.connectors.http.HttpDispatcherProperties" version="4.5.2">
+        <host>https://payer-pas.example/r4/Claim/$submit</host>
+        <method>post</method>
+      </properties>
+    </connector>
+  </destinationConnectors>
+</channel>

@@ -1,0 +1,56 @@
+pipeline_name: midtown-imaging-center
+timezone: America/New_York
+
+mllp:
+  bind_addr: "0.0.0.0:2575"
+  max_frame_bytes: 15728640
+  idle_sec: 300
+  frame_sec: 30
+  ack_write_sec: 10
+  production_gate: true
+  dedup_ttl_hours: 72
+
+wal:
+  wal_path: "/var/lib/hl7pipe/midtown-imaging.wal.enc"
+  dlq_path: "/var/lib/hl7pipe/midtown-imaging.dlq.enc"
+  max_disk_mb: 512
+  alert_webhook_url: "https://ops.midtown-imaging.local/webhooks/hl7pipe-zero-phi"
+
+dialect:
+  assigning_authorities:
+    IMG_MRN: "urn:oid:2.16.840.1.113883.3.7890.1"
+    HOSP_EMPI: "urn:oid:2.16.840.1.113883.3.7890.2"
+  default_mrn_oid: "urn:oid:2.16.840.1.113883.3.7890.1"
+  observation_identifier_system: "urn:oid:2.16.840.1.113883.3.7890.10"
+  loinc_crosswalk_csv: "loinc-crosswalk.csv"
+  loinc_overrides:
+    RAD_IMPRESSION:
+      loinc_code: "19005-8"
+      display: "Radiology Imaging study [Impression] (narrative)"
+  unmapped_obx_policy: quarantine_ar
+  custom_z_segments:
+    - ZDS
+    - ZPA
+  allowed_message_types:
+    - ORU^R01
+    - ORM^O01
+    - ADT^A40
+  organization_npi: "1982736450"
+  organization_name: "Midtown Outpatient Imaging Center"
+
+fhir:
+  base_url: "https://fhir.midtown-imaging.example/r4"
+  pas_submit_url: "https://payer-pas.example/r4/Claim/$submit"
+  pas_inquire_url: "https://payer-pas.example/r4/Claim/$inquire"
+  metrics_bind_addr: "127.0.0.1:9108"
+  smart_auth:
+    client_id: "hl7pipe-midtown-imaging-prod"
+    scope: "system/Patient.write system/Observation.write system/DiagnosticReport.write system/DocumentReference.write system/Claim.write"
+    algorithm: "RS384"
+    private_key_env: "HL7PIPE_SMART_PRIVATE_KEY_PEM"
+    kid: "midtown-rs384-2026"
+  silence_watchdog:
+    start_hour: 7
+    end_hour: 19
+    max_silence_minutes: 45
+    weekdays_only: true
