@@ -24,3 +24,13 @@ jobs:
         run: cargo run --locked -- check --fixtures fixtures
       - name: Build release binary
         run: cargo build --locked --release
+
+  workbench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --check web/app.js
+      - run: python3 -m pip install playwright==1.51.0
+      - run: python3 tests/workbench.py

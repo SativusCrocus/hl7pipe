@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>hl7pipe · Interface studio</title>
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header><nav>
+<strong><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#61edc3"/><path d="M5 18h6l4-10 4 18 4-12 2 4h4" fill="none" stroke="#092323" stroke-width="2.5"/></svg>hl7pipe</strong>
+<div class="modes"><button id="work" aria-pressed="true">Workbench</button><button id="migration">Mirth migration</button></div>
+<button id="theme" aria-label="Switch colour theme">☼ Light</button>
+</nav></header>
+<main>
+<section class="intro">
+<div><small>● &nbsp; LOCAL PREVIEW &nbsp; / &nbsp; v0.1.0</small>
+<h1 id="title">Message workbench</h1>
+<p id="description">Explore how an HL7v2 message maps to FHIR R4.</p></div>
+<svg viewBox="0 0 400 110" aria-hidden="true" class="wave">
+<defs><pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r=".9" fill="currentColor" opacity=".27"/></pattern>
+<path id="signal" d="M0 56H80Q92 56 100 44T118 56H155L166 71 183 9 201 99 218 40 229 56H266Q284 25 302 56H400"/></defs>
+<rect width="400" height="110" fill="url(#grid)"/>
+<g fill="none" stroke="currentColor"><use href="#signal" opacity=".2" transform="translate(0 6)"/><use href="#signal" opacity=".15" transform="translate(0 -6)"/><use href="#signal" stroke-width="2"/><use href="#signal" class="beam" stroke-width="4"/></g></svg>
+</section>
+<div class="tools"><label for="sample">Sample</label>
+<select id="sample"><option value="pas">Prior authorisation</option><option value="lab_corr">Lab correction</option><option value="adt_a01">Patient admission</option><option value="test_trap">Test rejection</option><option value="" disabled>Custom message</option></select>
+<button id="reload" title="Restore sample">↻ Reset</button>
+<input type="file" id="file" hidden><button id="import">↑ Open file</button>
+<span id="stats"></span></div>
+<div class="panes">
+<article><div class="bar"><b id="source">HL7v2 input</b><button id="clear">Clear</button></div>
+<textarea aria-label="Source message" id="input" spellcheck="false" autocomplete="off" placeholder="Paste synthetic data or drop a file here"></textarea>
+<div class="meta" id="info"></div></article>
+<article><div class="bar"><button id="bundle" aria-pressed="true">FHIR JSON</button><button id="ack">ACK</button><button id="copy">Copy</button><button class="primary" id="save">↓ Export</button></div>
+<pre tabindex="0" aria-label="Generated preview" id="output"></pre>
+<div class="meta" id="result"></div></article>
+</div>
+<div id="status" role="status"></div>
+<footer>Use synthetic data only. Processing stays in this tab. <a href="hhs-faq-256-attestation.html">Deployment review ↗</a></footer>
+</main></body></html>
