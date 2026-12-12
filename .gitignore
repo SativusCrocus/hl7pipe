@@ -1,0 +1,11 @@
+/target
+**/*.rs.bk
+*.wal.enc
+*.dlq.enc
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*.enc
+/data/
