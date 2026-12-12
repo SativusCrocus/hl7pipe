@@ -1,10 +1,10 @@
-# hl7pipe
+![HL7v2 enters MLLP, syncs to encrypted storage, then maps to FHIR and travels via SMART. Local acceptance precedes remote delivery.](docs/pipeline.svg)
 
 **Inspect HL7v2 messages locally and route them to FHIR R4 or Da Vinci PAS with Rust.**
 
-[![Rust CI](https://github.com/SativusCrocus/hl7pipe/actions/workflows/ci.yml/badge.svg)](https://github.com/SativusCrocus/hl7pipe/actions/workflows/ci.yml) · [Browser workbench](#browser-workbench) · [CLI](#run-the-fixtures) · [Deployment review](#deployment-review)
+[![Rust CI](https://github.com/SativusCrocus/hl7pipe/actions/workflows/ci.yml/badge.svg)](https://github.com/SativusCrocus/hl7pipe/actions/workflows/ci.yml)
 
-![HL7v2 enters MLLP, syncs to encrypted storage, then maps to FHIR and travels via SMART. Local acceptance precedes remote delivery.](docs/pipeline.svg)
+[Inspect messages](#browser-workbench) · [Trace delivery](#how-delivery-works) · [Review configuration](fixtures/imaging-center.yaml)
 
 ## Browser workbench
 
@@ -16,7 +16,7 @@ cd hl7pipe
 python3 -m http.server 8080 --bind 127.0.0.1 --directory web
 ```
 
-Visit [localhost](http://127.0.0.1:8080). Choose **Prior authorisation** to inspect a Claim, then **Test rejection** to see how MSH-11 changes the acknowledgement. **Mirth migration** converts selected XML settings into draft YAML for review.
+Visit [localhost](http://127.0.0.1:8080). Choose **Prior authorisation** to inspect a Claim, then **Test rejection** to see how MSH-11 changes the acknowledgement. Select a segment to highlight its source, or choose a resource to locate it in the JSON preview. **Mirth migration** converts selected XML settings into draft YAML for review.
 
 The JavaScript preview uses built-in mappings and simulated ACKs. It never starts the Rust listener or sends bundles. Use synthetic messages only. Clipboard copies and downloaded files persist outside the page.
 

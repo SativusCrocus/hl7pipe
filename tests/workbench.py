@@ -13,6 +13,11 @@ with sync_playwright() as pw:
   p.set_viewport_size({'width':width,'height':900})
   print(width,p.evaluate('document.body.scrollWidth'),p.inner_text('#status'))
   assert p.evaluate('document.body.scrollWidth')==width
+ p.locator("#segments button").nth(1).click()
+ assert p.locator("#input").evaluate("e=>e.value.slice(e.selectionStart,e.selectionEnd)").startswith("PID")
+ assert p.locator("#resources button").all_text_contents()==["Claim","Patient","Coverage"]
+ p.locator("#resources button").last.click()
+ assert p.locator("#output").evaluate("e=>e.scrollTop")>0
  for s in ['pas','lab_corr','adt_a01','test_trap']:
   p.select_option('#sample',s)
   print(s,p.inner_text('#result'))

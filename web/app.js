@@ -545,7 +545,62 @@ function highlight(json) {
   output.replaceChildren(fragment);
 }
 
+function addJump(rail, label, jump) {
+  const button = document.createElement("button");
+  button.textContent = label;
+  button.onclick = () => {
+    for (const item of rail.children) item.setAttribute("aria-pressed", item === button);
+    jump();
+  };
+  rail.append(button);
+}
+
+function indexMessage() {
+  const source = el("segments");
+  const target = el("resources");
+  source.replaceChildren();
+  target.replaceChildren();
+  if (el("save").disabled) return;
+  if (xml) {
+    source.textContent = "Mirth Connect · XML";
+    target.textContent = "Draft configuration · YAML";
+    return;
+  }
+  let count = 0;
+  for (const match of input.value.matchAll(/^[^\r\n]+/gm)) {
+    if (++count > 100) break;
+    addJump(source, match[0].trim().slice(0, 3), () => {
+      input.focus({preventScroll:true});
+      input.setSelectionRange(match.index, match.index + match[0].length);
+    });
+  }
+  if (ack) {
+    target.textContent = "Simulated acknowledgement";
+    return;
+  }
+  const entries = JSON.parse(output.textContent).entry || [];
+  const keys = Array.from(output.querySelectorAll(".key")).filter(node =>
+    node.textContent === '"resourceType":').slice(1);
+  entries.slice(0, 100).forEach(({resource}, i) => {
+    if (!keys[i]) return;
+    addJump(target, resource.resourceType, () => {
+      output.scrollTop += keys[i].getBoundingClientRect().top - output.getBoundingClientRect().top - 24;
+      const range = document.createRange();
+      range.selectNodeContents(keys[i]);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+  });
+  if (!entries.length) target.textContent = "No resources generated";
+}
+
 function render() {
+  updatePreview();
+  indexMessage();
+}
+
+function updatePreview() {
   revision++;
   el("copy").disabled = el("save").disabled = true;
   el("copy").textContent = "Copy";
@@ -605,7 +660,7 @@ function switchMode(next) {
 el("work").onclick = () => switchMode(false);
 el("migration").onclick = () => switchMode(true);
 el("theme").onclick = e => {
-  e.target.textContent = document.documentElement.classList.toggle("light") ? "☾ Dark" : "☼ Light";
+  e.currentTarget.lastChild.textContent = document.documentElement.classList.toggle("dark") ? "Light mode" : "Dark mode";
 };
 el("ack").onclick = () => { ack = true; render(); };
 el("bundle").onclick = () => { ack = false; render(); };
