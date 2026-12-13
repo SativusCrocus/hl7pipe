@@ -15,7 +15,7 @@ pub enum MirthImportError {
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
     #[error("YAML serialization error: {0}")]
-    Yaml(#[from] serde_yaml::Error),
+    Yaml(#[from] serde_saphyr::SerializeError),
     #[error("Invalid Mirth Connect XML: {0}")]
     InvalidChannel(String),
 }
@@ -33,7 +33,6 @@ pub struct ExtractedMirthChannel {
 /// HL7v2 message type filters, and HTTP/FHIR destination URLs.
 pub fn parse_mirth_channel_xml(xml: &str) -> Result<ExtractedMirthChannel, MirthImportError> {
     let mut reader = Reader::from_str(xml);
-    reader.config_mut().trim_text(true);
 
     let mut buf = Vec::new();
     let mut path_stack: Vec<String> = Vec::new();
@@ -47,10 +46,91 @@ pub fn parse_mirth_channel_xml(xml: &str) -> Result<ExtractedMirthChannel, Mirth
     let mut hl7_filters: Vec<String> = Vec::new();
     let mut destination_urls: Vec<String> = Vec::new();
 
+    let mut element_text = String::new();
     loop {
-        match reader.read_event_into(&mut buf) {
-            Ok(Event::Start(e)) => {
-                let tag = String::from_utf8_lossy(e.name().as_ref()).to_string();
+        let event = reader.read_event_into(&mut buf)?;
+        // quick-xml emits entity references as separate events. Assemble the
+        // text before interpreting a value so escaped URLs remain intact.
+        match &event {
+            Event::Text(text) => {
+                element_text.push_str(text.as_ref());
+                buf.clear();
+                continue;
+            }
+            Event::CData(text) => {
+                element_text.push_str(text.as_ref());
+                buf.clear();
+                continue;
+            }
+            Event::GeneralRef(entity) => {
+                if let Some(ch) = entity.resolve_char_ref()? {
+                    element_text.push(ch);
+                } else if let Some(value) = quick_xml::escape::resolve_xml_entity(entity.as_ref()) {
+                    element_text.push_str(value);
+                } else {
+                    return Err(MirthImportError::InvalidChannel(
+                        "Unsupported XML entity reference".to_string(),
+                    ));
+                }
+                buf.clear();
+                continue;
+            }
+            _ => {}
+        }
+
+        let text = element_text.trim().to_string();
+        if !text.is_empty() {
+            let current_tag = path_stack.last().map(|s| s.as_str()).unwrap_or("");
+            let parent_tag = if path_stack.len() >= 2 {
+                path_stack[path_stack.len() - 2].as_str()
+            } else {
+                ""
+            };
+
+            // Channel top-level <name>
+            if current_tag == "name" && parent_tag == "channel" && channel_name.is_none() {
+                channel_name = Some(text.clone());
+            }
+
+            // Source MLLP listener host & port
+            if in_source && parent_tag == "listenerConnectorProperties" {
+                if current_tag == "host" {
+                    mllp_host = Some(text.clone());
+                } else if current_tag == "port" {
+                    if let Ok(p) = text.parse::<u16>() {
+                        mllp_port = Some(p);
+                    }
+                }
+            }
+
+            // HL7 filter rules (extract ORU^R01, ORM^O01, ADT^A40, ADT^A08, etc.)
+            if in_filter
+                && (current_tag == "string"
+                    || current_tag == "script"
+                    || current_tag == "values"
+                    || current_tag == "name")
+            {
+                for token in extract_hl7_message_types(&text) {
+                    if !hl7_filters.contains(&token) {
+                        hl7_filters.push(token);
+                    }
+                }
+            }
+
+            // Destination HTTP/FHIR URLs
+            if in_destinations && (current_tag == "host" || current_tag == "url") {
+                if text.starts_with("http://") || text.starts_with("https://") {
+                    if !destination_urls.contains(&text) {
+                        destination_urls.push(text.clone());
+                    }
+                }
+            }
+        }
+        element_text.clear();
+
+        match event {
+            Event::Start(e) => {
+                let tag = e.name().as_ref().to_string();
                 if tag == "sourceConnector" {
                     in_source = true;
                 } else if tag == "destinationConnectors" {
@@ -60,8 +140,8 @@ pub fn parse_mirth_channel_xml(xml: &str) -> Result<ExtractedMirthChannel, Mirth
                 }
                 path_stack.push(tag);
             }
-            Ok(Event::End(e)) => {
-                let tag = String::from_utf8_lossy(e.name().as_ref()).to_string();
+            Event::End(e) => {
+                let tag = e.name().as_ref().to_string();
                 if tag == "sourceConnector" {
                     in_source = false;
                 } else if tag == "destinationConnectors" {
@@ -71,64 +151,7 @@ pub fn parse_mirth_channel_xml(xml: &str) -> Result<ExtractedMirthChannel, Mirth
                 }
                 path_stack.pop();
             }
-            Ok(ev @ (Event::Text(_) | Event::CData(_))) => {
-                let raw_bytes: &[u8] = match &ev {
-                    Event::Text(e) => e.as_ref(),
-                    Event::CData(e) => e.as_ref(),
-                    _ => &[],
-                };
-                let text = String::from_utf8_lossy(raw_bytes).trim().to_string();
-                if text.is_empty() {
-                    continue;
-                }
-                let current_tag = path_stack.last().map(|s| s.as_str()).unwrap_or("");
-                let parent_tag = if path_stack.len() >= 2 {
-                    path_stack[path_stack.len() - 2].as_str()
-                } else {
-                    ""
-                };
-
-                // Channel top-level <name>
-                if current_tag == "name" && parent_tag == "channel" && channel_name.is_none() {
-                    channel_name = Some(text.clone());
-                }
-
-                // Source MLLP listener host & port
-                if in_source && parent_tag == "listenerConnectorProperties" {
-                    if current_tag == "host" {
-                        mllp_host = Some(text.clone());
-                    } else if current_tag == "port" {
-                        if let Ok(p) = text.parse::<u16>() {
-                            mllp_port = Some(p);
-                        }
-                    }
-                }
-
-                // HL7 filter rules (extract ORU^R01, ORM^O01, ADT^A40, ADT^A08, etc.)
-                if in_filter
-                    && (current_tag == "string"
-                        || current_tag == "script"
-                        || current_tag == "values"
-                        || current_tag == "name")
-                {
-                    for token in extract_hl7_message_types(&text) {
-                        if !hl7_filters.contains(&token) {
-                            hl7_filters.push(token);
-                        }
-                    }
-                }
-
-                // Destination HTTP/FHIR URLs
-                if in_destinations && (current_tag == "host" || current_tag == "url") {
-                    if text.starts_with("http://") || text.starts_with("https://") {
-                        if !destination_urls.contains(&text) {
-                            destination_urls.push(text.clone());
-                        }
-                    }
-                }
-            }
-            Ok(Event::Eof) => break,
-            Err(e) => return Err(MirthImportError::Xml(e)),
+            Event::Eof => break,
             _ => {}
         }
         buf.clear();
@@ -255,7 +278,7 @@ pub fn import_mirth_file(input_xml: &Path, output_yaml: &Path) -> Result<Pipelin
     let xml_content = std::fs::read_to_string(input_xml)?;
     let extracted = parse_mirth_channel_xml(&xml_content)?;
     let pipeline = convert_mirth_to_pipeline(&extracted);
-    let yaml_str = serde_yaml::to_string(&pipeline)?;
+    let yaml_str = serde_saphyr::to_string(&pipeline)?;
     if let Some(parent) = output_yaml.parent() {
         if !parent.as_os_str().is_empty() {
             std::fs::create_dir_all(parent)?;

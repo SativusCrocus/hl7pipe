@@ -25,8 +25,10 @@ with sync_playwright() as pw:
   p.click('#ack')
   assert ('MSA|AR' if s=='test_trap' else 'MSA|AA') in p.inner_text('#output')
   p.click('#bundle')
+ # The page ships a decorative stack diagram; user data must not add images.
+ image_count=p.locator('img').count()
  p.fill('#input',p.input_value('#input').replace('MSG-TEST-TRAP-99','<img src=x>'))
- assert not p.locator('img').count()
+ assert p.locator('img').count()==image_count
  p.fill('#input','bad')
  assert p.is_disabled('#save') and not p.inner_text('#result')
  p.click('#migration')

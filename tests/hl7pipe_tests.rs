@@ -378,9 +378,21 @@ fn test_import_mirth_xml_conversion() {
     );
 
     // Ensure generated YAML round-trips cleanly back into PipelineConfig
-    let yaml = serde_yaml::to_string(&pipeline).unwrap();
-    let reparsed: PipelineConfig = serde_yaml::from_str(&yaml).unwrap();
+    let yaml = serde_saphyr::to_string(&pipeline).unwrap();
+    let reparsed: PipelineConfig = serde_saphyr::from_str(&yaml).unwrap();
     assert_eq!(reparsed.mllp.bind_addr, "0.0.0.0:6661");
+}
+
+#[test]
+fn test_mirth_import_keeps_escaped_destination_query() {
+    let xml = r#"<channel><name>Test &amp; Demo</name>
+        <sourceConnector><listenerConnectorProperties><port>2575</port>
+        </listenerConnectorProperties></sourceConnector>
+        <destinationConnectors><url>https://fhir.example/r4?foo=1&amp;bar=2</url>
+        </destinationConnectors></channel>"#;
+    let imported = parse_mirth_channel_xml(xml).unwrap();
+    assert_eq!(imported.channel_name, "Test & Demo");
+    assert_eq!(imported.destination_urls, ["https://fhir.example/r4?foo=1&bar=2"]);
 }
 
 #[test]
