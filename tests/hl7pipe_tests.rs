@@ -384,6 +384,18 @@ fn test_import_mirth_xml_conversion() {
 }
 
 #[test]
+fn test_mirth_import_keeps_escaped_destination_query() {
+    let xml = r#"<channel><name>Test &amp; Demo</name>
+        <sourceConnector><listenerConnectorProperties><port>2575</port>
+        </listenerConnectorProperties></sourceConnector>
+        <destinationConnectors><url>https://fhir.example/r4?foo=1&amp;bar=2</url>
+        </destinationConnectors></channel>"#;
+    let imported = parse_mirth_channel_xml(xml).unwrap();
+    assert_eq!(imported.channel_name, "Test & Demo");
+    assert_eq!(imported.destination_urls, ["https://fhir.example/r4?foo=1&bar=2"]);
+}
+
+#[test]
 fn test_smart_es384_jwt_assertion_retry_after_and_silence_watchdog() {
     // Generate an ephemeral P-384 PKCS#8 key in-memory and encode to PEM
     let rng = SystemRandom::new();
