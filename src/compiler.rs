@@ -11,7 +11,7 @@ pub enum CompilerError {
     #[error("Invalid IANA timezone '{0}'")]
     InvalidTimezone(String),
     #[error("Failed to read YAML config: {0}")]
-    Yaml(#[from] serde_yaml::Error),
+    Yaml(#[from] serde_saphyr::Error),
     #[error("Failed to read CSV crosswalk: {0}")]
     Csv(#[from] csv::Error),
     #[error("I/O error: {0}")]
@@ -191,7 +191,7 @@ fn default_timezone() -> String {
 impl PipelineConfig {
     pub fn from_yaml_file(path: &Path) -> Result<Self, CompilerError> {
         let content = std::fs::read_to_string(path)?;
-        let cfg: PipelineConfig = serde_yaml::from_str(&content)?;
+        let cfg: PipelineConfig = serde_saphyr::from_str(&content)?;
         Ok(cfg)
     }
 }

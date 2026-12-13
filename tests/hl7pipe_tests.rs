@@ -378,8 +378,8 @@ fn test_import_mirth_xml_conversion() {
     );
 
     // Ensure generated YAML round-trips cleanly back into PipelineConfig
-    let yaml = serde_yaml::to_string(&pipeline).unwrap();
-    let reparsed: PipelineConfig = serde_yaml::from_str(&yaml).unwrap();
+    let yaml = serde_saphyr::to_string(&pipeline).unwrap();
+    let reparsed: PipelineConfig = serde_saphyr::from_str(&yaml).unwrap();
     assert_eq!(reparsed.mllp.bind_addr, "0.0.0.0:6661");
 }
 

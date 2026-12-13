@@ -15,7 +15,7 @@ pub enum MirthImportError {
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
     #[error("YAML serialization error: {0}")]
-    Yaml(#[from] serde_yaml::Error),
+    Yaml(#[from] serde_saphyr::SerializeError),
     #[error("Invalid Mirth Connect XML: {0}")]
     InvalidChannel(String),
 }
@@ -50,7 +50,7 @@ pub fn parse_mirth_channel_xml(xml: &str) -> Result<ExtractedMirthChannel, Mirth
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e)) => {
-                let tag = String::from_utf8_lossy(e.name().as_ref()).to_string();
+                let tag = e.name().as_ref().to_string();
                 if tag == "sourceConnector" {
                     in_source = true;
                 } else if tag == "destinationConnectors" {
@@ -61,7 +61,7 @@ pub fn parse_mirth_channel_xml(xml: &str) -> Result<ExtractedMirthChannel, Mirth
                 path_stack.push(tag);
             }
             Ok(Event::End(e)) => {
-                let tag = String::from_utf8_lossy(e.name().as_ref()).to_string();
+                let tag = e.name().as_ref().to_string();
                 if tag == "sourceConnector" {
                     in_source = false;
                 } else if tag == "destinationConnectors" {
@@ -72,12 +72,12 @@ pub fn parse_mirth_channel_xml(xml: &str) -> Result<ExtractedMirthChannel, Mirth
                 path_stack.pop();
             }
             Ok(ev @ (Event::Text(_) | Event::CData(_))) => {
-                let raw_bytes: &[u8] = match &ev {
+                let raw_text: &str = match &ev {
                     Event::Text(e) => e.as_ref(),
                     Event::CData(e) => e.as_ref(),
-                    _ => &[],
+                    _ => "",
                 };
-                let text = String::from_utf8_lossy(raw_bytes).trim().to_string();
+                let text = raw_text.trim().to_string();
                 if text.is_empty() {
                     continue;
                 }
@@ -255,7 +255,7 @@ pub fn import_mirth_file(input_xml: &Path, output_yaml: &Path) -> Result<Pipelin
     let xml_content = std::fs::read_to_string(input_xml)?;
     let extracted = parse_mirth_channel_xml(&xml_content)?;
     let pipeline = convert_mirth_to_pipeline(&extracted);
-    let yaml_str = serde_yaml::to_string(&pipeline)?;
+    let yaml_str = serde_saphyr::to_string(&pipeline)?;
     if let Some(parent) = output_yaml.parent() {
         if !parent.as_os_str().is_empty() {
             std::fs::create_dir_all(parent)?;
