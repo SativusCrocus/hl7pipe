@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self'; img-src 'self'; style-src 'self'; base-uri 'none'">
+<title>hl7pipe · Product tour</title>
+<link rel="stylesheet" href="styles.css">
+<main>
+<nav><strong>hl7pipe</strong><a href="index.html">Open workbench</a></nav>
+<h1>From HL7v2 to FHIR R4</h1>
+<video controls playsinline preload="metadata" width="100%" poster="tour.jpg" aria-label="Captioned product tour with instrumental music" aria-describedby="summary">
+<source src="hl7pipe-tour.mp4" type="video/mp4">
+<a href="hl7pipe-tour.mp4">Download the tour</a>
+</video>
+<details id="summary"><summary>Read the walkthrough</summary>
+<h2>00:05 · Inspect an MRI order</h2>
+<p>Open Prior authorisation. Select PID to find the synthetic patient details. Choose Claim in the JSON panel to locate the request alongside Patient and Coverage.</p>
+<h2>00:23 · Compare acknowledgements</h2>
+<p>Select ACK to see simulated local acceptance (AA). Switch to Test rejection. The test flag in MSH-11 causes rejection (AR) before any resource is created.</p>
+<h2>00:35 · Review a Mirth channel</h2>
+<p>Open Mirth migration to convert XML into draft YAML. Check endpoints and filters. Transformer scripts need separate review.</p>
+<h2>00:41 · Follow the Rust service</h2>
+<p>The browser only previews data. In the service, MLLP receives the message. A new record is encrypted and synced to disk before AA. A worker maps the message to a bundle and uses SMART authentication for delivery. Permanent failures go to the dead-letter queue.</p>
+</details>
+<footer>Use synthetic data only. <a href="hl7pipe-tour.mp4" download>Download MP4</a></footer>
+</main></html>

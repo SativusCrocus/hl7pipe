@@ -6,6 +6,14 @@
 
 [Inspect messages](#browser-workbench) · [Trace delivery](#how-delivery-works) · [Review configuration](fixtures/imaging-center.yaml)
 
+## Product tour · 66 seconds
+
+[![Watch the hl7pipe walkthrough showing an MRI order in the browser workbench](web/tour.jpg)](https://raw.githubusercontent.com/SativusCrocus/hl7pipe/main/web/hl7pipe-tour.mp4)
+
+[Watch or download the MP4](https://raw.githubusercontent.com/SativusCrocus/hl7pipe/main/web/hl7pipe-tour.mp4) · [Local player and transcript](web/tour.html)
+
+Follow a synthetic MRI order from PID to Claim, compare AA and AR, and preview Mirth migration. At **00:41**, the animation follows the separate Rust service from intake to delivery.
+
 ## Browser workbench
 
 Open [web/index.html](web/index.html) from a local checkout, or serve the web directory on loopback with Python 3.
